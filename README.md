@@ -1,5 +1,7 @@
 # Signature email local
 
+Comment fonctionne l'outil : [article en français](https://www.custom-digital-services.com/blog/signature-email-html-outlook-gmail/?utm_source=github&utm_medium=readme&utm_campaign=signature-email-local) · How it works: [English article](https://www.custom-digital-services.com/en-us/blog/signature-email-html-outlook-gmail/?utm_source=github&utm_medium=readme&utm_campaign=signature-email-local)
+
 Create professional **HTML email signatures** 100% in your browser. No upload, no
 server, no tracking. Your data never leaves your device.
 
