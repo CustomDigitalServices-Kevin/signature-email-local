@@ -1,7 +1,7 @@
 // localStorage persistence for the signature payload. Loading is fully
 // defensive: any missing, corrupt or malformed field falls back to the default,
 // and any failure (invalid JSON, storage unavailable/quota) resolves to the
-// complete default set instead of throwing. Saving is best-effort and silent.
+// complete default set instead of throwing. Saving reports success to the UI.
 import {
   SOCIAL_NETWORKS,
   type ImageKind,
@@ -45,7 +45,7 @@ export const DEFAULT_SIGNATURE_DATA: SignatureData = {
     accentColor: "#ff6b00",
     textColor: "#1a1a1a",
     mutedColor: "#666666",
-    linkColor: "#ff6b00",
+    linkColor: "#c05000",
     fontFamily: DEFAULT_FONT_STACK,
     fontSize: 14,
   },
@@ -172,16 +172,16 @@ export function loadSignatureData(): SignatureData {
   }
 }
 
-export function saveSignatureData(data: SignatureData): void {
+export function saveSignatureData(data: SignatureData): boolean {
   try {
     const storage = getStorage();
     if (storage === null) {
-      return;
+      return false;
     }
     storage.setItem(STORAGE_KEY, JSON.stringify(data));
+    return true;
   } catch {
-    // Quota exceeded or storage unavailable: persistence is best-effort, the
-    // app keeps working with in-memory state.
+    return false;
   }
 }
 
