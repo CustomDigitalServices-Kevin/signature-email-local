@@ -59,6 +59,30 @@ function Harness() {
 const GMAIL_WARNINGS = [MESSAGES.fr.imgGmailWarning, MESSAGES.en.imgGmailWarning];
 
 describe("MediaPanel", () => {
+  it("warns that cropping animated WebP photos removes animation in both languages", () => {
+    expect(MESSAGES.fr.imgAnimationWarning).toMatch(/WebP.*animation/);
+    expect(MESSAGES.en.imgAnimationWarning).toMatch(/WebP.*animation/);
+  });
+
+  it("warns about animation loss before importing a rectangular GIF photo", async () => {
+    const { container } = render(<Harness />);
+    const slot = container.querySelectorAll("fieldset.media-slot")[1];
+    const file = slot?.querySelectorAll("button")[1];
+    if (!file) throw new Error("Missing photo file selector");
+    await userEvent.click(file);
+    expect(slot).toHaveTextContent(/GIF.*(animation|animated|animé)/i);
+  });
+
+  it("explains the Outlook 2016 Windows base64 limitation in both languages", () => {
+    expect(MESSAGES.fr.imgGmailWarning).toMatch(/Outlook 2016.*Windows.*ne .*pas.*base64/i);
+    expect(MESSAGES.en.imgGmailWarning).toMatch(/Outlook 2016.*Windows.*does not.*base64/i);
+  });
+
+  it("explains in both languages how the Copy button lets Gmail re-host embedded images", () => {
+    expect(MESSAGES.fr.imgGmailWarning).toMatch(/bouton Copier.*Gmail réhéberge/);
+    expect(MESSAGES.en.imgGmailWarning).toMatch(/Copy.*button.*Gmail then re-hosts/);
+  });
+
   it("reveals the Gmail embedded-image warning after switching the logo to File mode", async () => {
     const { container } = render(<Harness />);
 
