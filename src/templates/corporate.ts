@@ -18,8 +18,8 @@ import {
 
 function renderTwoColumn(data: SignatureData): string {
   const style = data.style;
-  // Company lives in the right column, so blank it in the left identity block.
-  const left = identityBlock({ ...data, company: "" }, style, {
+  // Company and department belong in the right column.
+  const left = identityBlock({ ...data, company: "", department: "" }, style, {
     includeSocial: false,
     includeTagline: false,
   });
