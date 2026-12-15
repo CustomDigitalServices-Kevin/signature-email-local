@@ -166,6 +166,29 @@ describe.each(TEMPLATES.map((template) => [template.id, template] as const))(
   },
 );
 
+it("encodes the email destination in the one-line template", () => {
+  const html = getTemplate("minimal-oneline")?.render({
+    ...SAMPLE_DATA,
+    email: "contact&ventes@example.com",
+  });
+  expect(html).toContain('href="mailto:contact%26ventes@example.com"');
+  expect(html).toContain(">contact&amp;ventes@example.com</a>");
+});
+
+it("uses the same absolute GitHub URL for the developer link and badge", () => {
+  const html = getTemplate("modern-tech-dev")?.render({
+    ...SAMPLE_DATA,
+    social: { ...SAMPLE_DATA.social, github: " github.com/example?a=1&b=2 " },
+  });
+  expect(html?.match(/href="https:\/\/github\.com\/example\?a=1&amp;b=2"/g)).toHaveLength(2);
+});
+
+it("shows the department once after the company in the corporate right column", () => {
+  const html = getTemplate("corporate-two-column")?.render(SAMPLE_DATA) ?? "";
+  expect(html.match(/Digital Solutions/g)).toHaveLength(1);
+  expect(html.indexOf(SAMPLE_DATA.department)).toBeGreaterThan(html.indexOf(SAMPLE_DATA.company));
+});
+
 describe("social ordering", () => {
   it("keeps the canonical SOCIAL_NETWORKS order in a rendered template", () => {
     const html = TEMPLATES[0]?.render(SAMPLE_DATA) ?? "";
