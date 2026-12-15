@@ -3,7 +3,7 @@
 // slider. File mode surfaces the Gmail-strips-embedded-images warning.
 
 import { useState } from "react";
-import type { ChangeEvent } from "react";
+import type { ChangeEvent, Dispatch, SetStateAction } from "react";
 import type { ImageKind, ImageSource, SignatureData, TemplateCapabilities } from "../core/types";
 import { useLocale } from "../i18n/LocaleProvider";
 import { updateImage } from "../state/signatureReducer";
@@ -47,17 +47,18 @@ function ImageSlot({
   }
 
   function onFile(e: ChangeEvent<HTMLInputElement>): void {
-    const file = e.target.files?.[0];
+    const input = e.currentTarget;
+    const file = input.files?.[0];
     if (!file) return;
     setReadError(false);
     setSizeWarning(file.size > ONE_MB);
     const reader = new FileReader();
     reader.onload = () => {
       const result = reader.result;
-      if (typeof result === "string") {
-        onChange({ kind: "data", value: result });
-      } else {
+      if (typeof result !== "string") {
         setReadError(true);
+      } else if (input.isConnected && input.files?.[0] === file) {
+        onChange({ kind: "data", value: result });
       }
     };
     reader.onerror = () => {
@@ -110,6 +111,7 @@ function ImageSlot({
           <label htmlFor={`${idPrefix}-file`}>{t("imgFileLabel")}</label>
           <input id={`${idPrefix}-file`} type="file" accept="image/*" onChange={onFile} />
           <p className="note">{t("imgGmailWarning")}</p>
+          {idPrefix === "photo" ? <p className="note">{t("imgAnimationWarning")}</p> : null}
           {sizeWarning ? <p className="note note-danger">{t("imgSizeWarning")}</p> : null}
           {readError ? <p className="note note-danger">{t("imgReadError")}</p> : null}
         </div>
@@ -134,7 +136,7 @@ function ImageSlot({
 interface MediaPanelProps {
   data: SignatureData;
   capabilities: TemplateCapabilities;
-  onChange: (next: SignatureData) => void;
+  onChange: Dispatch<SetStateAction<SignatureData>>;
 }
 
 export function MediaPanel({ data, capabilities, onChange }: MediaPanelProps) {
@@ -148,7 +150,7 @@ export function MediaPanel({ data, capabilities, onChange }: MediaPanelProps) {
         supported={capabilities.logo}
         unsupportedNote={t("capNoLogo")}
         onChange={(patch) => {
-          onChange(updateImage(data, "logo", patch));
+          onChange((current) => updateImage(current, "logo", patch));
         }}
       />
       <ImageSlot
@@ -158,7 +160,7 @@ export function MediaPanel({ data, capabilities, onChange }: MediaPanelProps) {
         supported={capabilities.photo}
         unsupportedNote={t("capNoPhoto")}
         onChange={(patch) => {
-          onChange(updateImage(data, "photo", patch));
+          onChange((current) => updateImage(current, "photo", patch));
         }}
       />
     </Collapsible>
