@@ -7,6 +7,7 @@ import type { SignatureData, TemplateCapabilities } from "../core/types";
 import { isClipboardRichSupported, copyRichHtml } from "../core/clipboard";
 import { buildSignatureDocument, downloadHtmlFile } from "../core/export";
 import { FONT_STACKS } from "../core/fonts";
+import { squarePhoto } from "../core/photo";
 import {
   countSignatureChars,
   GMAIL_CHAR_LIMIT,
@@ -48,23 +49,64 @@ const PREVIEW_DARK = "#1f1f1f";
 export function App() {
   const { t, locale, setLocale } = useLocale();
   const [data, setData] = useState<SignatureData>(loadSignatureData);
+  const initialData = useRef<SignatureData | null>(data);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastId = useRef(0);
 
   // Persist on change, debounced so keystrokes don't hit localStorage each time.
   useEffect(() => {
-    const timer = setTimeout(() => {
-      saveSignatureData(data);
-    }, 400);
+    if (data === initialData.current) return;
+    initialData.current = null;
+    let pending = true;
+    function save() {
+      if (!pending) return;
+      clearTimeout(timer);
+      pending = !saveSignatureData(data);
+      setSaveFailed(pending);
+    }
+    function onVisibilityChange() {
+      if (document.visibilityState === "hidden") save();
+    }
+    const timer = setTimeout(save, 400);
+    window.addEventListener("pagehide", save);
+    document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       clearTimeout(timer);
+      window.removeEventListener("pagehide", save);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [data]);
 
   const template = getTemplate(data.templateId) ?? getTemplate(DEFAULT_TEMPLATE_ID);
   const capabilities = template?.capabilities ?? FALLBACK_CAPABILITIES;
 
-  const innerHtml = useMemo(() => renderSignature(data), [data]);
+  // Keep the original in storage and crop only for preview and export.
+  const source = capabilities.photo && data.photo.kind !== "none" ? data.photo.value.trim() : "";
+  const embedded = /^data:image\//i.test(source) ? source : "";
+  const [crop, setCrop] = useState<{ source: string; value: string | null } | null>(null);
+  useEffect(() => {
+    if (!embedded) {
+      setCrop(null);
+      return;
+    }
+    let active = true;
+    void squarePhoto(embedded)
+      .catch(() => null)
+      .then((value) => {
+        if (active) setCrop({ source: embedded, value });
+      });
+    return () => {
+      active = false;
+    };
+  }, [embedded]);
+  const photo = crop?.source === embedded ? crop.value : undefined;
+  const preparingPhoto = embedded !== "" && photo === undefined;
+  const photoValue = preparingPhoto ? "" : (photo ?? data.photo.value);
+  const innerHtml = useMemo(
+    () => renderSignature({ ...data, photo: { ...data.photo, value: photoValue } }),
+    [data, photoValue],
+  );
   const charCount = useMemo(() => countSignatureChars(innerHtml), [innerHtml]);
   const docLight = useMemo(
     () => buildSignatureDocument(innerHtml, { background: PREVIEW_LIGHT }),
@@ -160,6 +202,12 @@ export function App() {
         </div>
       </header>
 
+      {saveFailed ? (
+        <div className="note save-warning" role="alert">
+          {t("saveWarning")}
+        </div>
+      ) : null}
+
       <main className="layout">
         <section className="col col-edit" aria-label={t("colEdit")}>
           <div className="panel">
@@ -183,15 +231,27 @@ export function App() {
           <div className="panel">
             <h2 className="panel-title">{t("colPreview")}</h2>
             <PreviewPane docLight={docLight} docDark={docDark} />
-            <ExportBar
-              charCount={charCount}
-              warnThreshold={GMAIL_CHAR_WARN}
-              limitThreshold={GMAIL_CHAR_LIMIT}
-              clipboardRichSupported={isClipboardRichSupported()}
-              onCopyRich={onCopyRich}
-              onCopyHtml={onCopyHtml}
-              onDownload={onDownload}
-            />
+            {photo &&
+            photo !== embedded &&
+            /^data:image\/(gif|webp|a?png|avif)\b/i.test(embedded) ? (
+              <p className="note" role="status">
+                {t("imgAnimationWarning")}
+              </p>
+            ) : null}
+            {photo === null ? <p className="note note-danger">{t("imgReadError")}</p> : null}
+            {preparingPhoto ? (
+              <p role="status">{t("imgPreparing")}</p>
+            ) : (
+              <ExportBar
+                charCount={charCount}
+                warnThreshold={GMAIL_CHAR_WARN}
+                limitThreshold={GMAIL_CHAR_LIMIT}
+                clipboardRichSupported={isClipboardRichSupported()}
+                onCopyRich={onCopyRich}
+                onCopyHtml={onCopyHtml}
+                onDownload={onDownload}
+              />
+            )}
           </div>
           <div className="panel">
             <InstallGuides />

@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { MESSAGES } from "../src/i18n/messages";
 
@@ -80,6 +81,190 @@ test("character counter is visible and enters the warn state on large content", 
   // A far larger name pushes total past the 10000 hard limit -> over state.
   await page.locator("#f-fullName").fill("A".repeat(11000));
   await expect(meter).toHaveClass(/char-over/);
+});
+
+test("center-crops an imported photo and keeps the original logo", async ({ page }) => {
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 6;
+    canvas.height = 2;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Missing canvas context");
+    ctx.fillStyle = "red";
+    ctx.fillRect(0, 0, 6, 2);
+    ctx.fillStyle = "blue";
+    ctx.fillRect(2, 0, 2, 2);
+    return canvas.toDataURL();
+  });
+  const file = {
+    name: "wide.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(png.slice(png.indexOf(",") + 1), "base64"),
+  };
+  await page.getByText(M.sectionMedia, { exact: true }).click();
+  const slots = page.locator("fieldset.media-slot");
+  await slots.first().getByRole("button", { name: M.imgModeFile }).click();
+  await page.locator("#logo-file").setInputFiles(file);
+  const image = page.frameLocator(PREVIEW).locator("img");
+  await expect(image).toHaveAttribute("src", png);
+
+  await page.getByRole("option", { name: /Modern Photo Left/ }).click();
+  await expect(image).toHaveCount(0);
+  await slots.last().getByRole("button", { name: M.imgModeFile }).click();
+  await page.locator("#photo-file").setInputFiles(file);
+  await expect(image).toHaveAttribute("src", /^data:image\/png/);
+  const crop = await image.evaluate(async (img: HTMLImageElement) => {
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Missing canvas context");
+    ctx.drawImage(img, 0, 0);
+    return [img.naturalWidth, img.naturalHeight, ...ctx.getImageData(0, 0, 2, 1).data];
+  });
+  expect(crop).toEqual([2, 2, 0, 0, 255, 255, 0, 0, 255, 255]);
+});
+
+test("warns before exporting an imported animated AVIF in both languages", async ({ page }) => {
+  await page.getByRole("option", { name: /Modern Photo Left/ }).click();
+  await page.getByText(M.sectionMedia, { exact: true }).click();
+  const photo = page.locator("fieldset.media-slot").last();
+  await photo.getByRole("button", { name: M.imgModeFile }).click();
+  await page.locator("#photo-file").setInputFiles({
+    name: "animated.avif",
+    mimeType: "image/avif",
+    buffer: await readFile("e2e/animated.avif"),
+  });
+  const preview = page.locator(".col-preview");
+  await expect(preview).toContainText(/AVIF.*removes its animation/);
+  await page.getByTestId("lang-fr").click();
+  await expect(preview).toContainText(/AVIF.*supprime l’animation/);
+});
+
+test("warns before exporting an imported animated PNG in both languages", async ({ page }) => {
+  await page.getByRole("option", { name: /Modern Photo Left/ }).click();
+  await page.getByText(M.sectionMedia, { exact: true }).click();
+  const photo = page.locator("fieldset.media-slot").last();
+  await photo.getByRole("button", { name: M.imgModeFile }).click();
+  // Two frames, 2 by 1 pixels.
+  await page.locator("#photo-file").setInputFiles({
+    name: "animated.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAAAAADRSSBWAAAACGFjVEwAAAACAAAAAPONk3AAAAAaZmNUTAAAAAAAAAACAAAAAQAAAAAAAAAAAAEAAgAA9zrnwQAAAAtJREFUeJxj+M8AAAIBAQAyuiuSAAAAGmZjVEwAAAABAAAAAgAAAAEAAAAAAAAAAAABAAIAAGxJDRUAAAAPZmRBVAAAAAJ4nGNg+A8AAQIBAMQfcfcAAAAASUVORK5CYII=",
+      "base64",
+    ),
+  });
+  const preview = page.locator(".col-preview");
+  await expect(preview).toContainText(/PNG.*removes its animation/);
+  await page.getByTestId("lang-fr").click();
+  await expect(preview).toContainText(/PNG.*supprime l’animation/);
+});
+
+test("warns before exporting a restored animated GIF with the media panel closed", async ({
+  page,
+}) => {
+  // Two frames, 2 by 1 pixels.
+  const gif =
+    "data:image/gif;base64,R0lGODlhAgABAIAAAP8AAAAA/yH/C05FVFNDQVBFMi4wAwEAAAAh+QQAFAAAACwAAAAAAgABAAACAgQKACH5BAAUAAAALAAAAAACAAEAAAICTAoAOw==";
+  await page.evaluate((value) => {
+    localStorage.setItem(
+      "signature-email-local:data:v1",
+      JSON.stringify({ templateId: "modern-photo-left", photo: { kind: "data", value } }),
+    );
+  }, gif);
+  await page.reload();
+  await expect(page.getByTestId("download-html")).toBeVisible();
+  await expect(page.locator(".col-preview")).toContainText(M.imgAnimationWarning);
+  await page.getByTestId("lang-fr").click();
+  await expect(page.locator(".col-preview")).toContainText(MESSAGES.fr.imgAnimationWarning);
+});
+
+test("stores the original photo when canvas would convert it to PNG", async ({ page }) => {
+  // SVG exercises the same PNG encoder fallback as AVIF without a large fixture.
+  const buffer = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8"/>');
+  await page.getByRole("option", { name: /Modern Photo Left/ }).click();
+  await page.getByText(M.sectionMedia, { exact: true }).click();
+  await page
+    .locator("fieldset.media-slot")
+    .last()
+    .getByRole("button", { name: M.imgModeFile })
+    .click();
+  await page
+    .locator("#photo-file")
+    .setInputFiles({ name: "wide.svg", mimeType: "image/svg+xml", buffer });
+  const image = page.frameLocator(PREVIEW).locator("img");
+  await expect(image).toHaveAttribute("src", /^data:image\/png/);
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("signature-email-local:data:v1")))
+    .toContain(`data:image/svg+xml;base64,${buffer.toString("base64")}`);
+  await page.reload();
+  await expect(image).toHaveAttribute("src", /^data:image\/png/);
+});
+
+test("crops a restored photo in the export without changing the saved image", async ({ page }) => {
+  const key = "signature-email-local:data:v1";
+  const saved = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 252;
+    canvas.height = 84;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Missing canvas context");
+    ctx.fillStyle = "blue";
+    ctx.fillRect(84, 0, 84, 84);
+    return JSON.stringify({
+      templateId: "modern-photo-left",
+      photo: { kind: "data", value: canvas.toDataURL(), width: 252 },
+    });
+  });
+  await page.addInitScript(
+    ({ key, saved }) => {
+      if (window === window.top) localStorage.setItem(key, saved);
+    },
+    { key, saved },
+  );
+  await page.reload();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByTestId("download-html").click(),
+  ]);
+  const html = await readFile(await download.path(), "utf8");
+  const crop = await page.evaluate(async (html) => {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const image = new Image();
+    image.src = doc.querySelector("img")?.src ?? "";
+    await image.decode();
+    const ctx = document.createElement("canvas").getContext("2d");
+    if (!ctx) throw new Error("Missing canvas context");
+    ctx.drawImage(image, 0, 0);
+    return [image.naturalWidth, image.naturalHeight, ...ctx.getImageData(0, 0, 1, 1).data];
+  }, html);
+  expect(crop).toEqual([84, 84, 0, 0, 255, 255]);
+  expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe(saved);
+});
+
+test("exports a centered Outlook crop for a hosted rectangular photo", async ({ page }) => {
+  const url = "https://placehold.co/252x84.png?a=1&b=2";
+  await page.route("https://placehold.co/**", (route) => route.abort());
+  await page.getByRole("option", { name: /Modern Photo Left/ }).click();
+  await page.getByText(M.sectionMedia, { exact: true }).click();
+  await page.locator("fieldset.media-slot").last().getByRole("button", { name: "URL" }).click();
+  await page.locator("#photo-url").fill(url);
+  await page.locator("#photo-width").evaluate((slider: HTMLInputElement) => {
+    slider.valueAsNumber = 252;
+    slider.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByTestId("download-html").click(),
+  ]);
+  const html = await readFile(await download.path(), "utf8");
+  expect(html).toContain("<!--[if mso]><v:oval");
+  expect(html).toContain('style="width:252px;height:252px;"');
+  expect(html).toContain('<v:fill type="frame" aspect="atleast" origin="0,0" position="0,0"');
+  expect(html).toContain(
+    'src="https://placehold.co/252x84.png?a=1&amp;b=2" /></v:oval><![endif]-->',
+  );
+  expect(html).toMatch(/<!--\[if !mso\]><!--><img [^>]+object-fit:cover;[^>]+><!--<!\[endif\]-->/);
 });
 
 test("download produces a signature.html file", async ({ page }) => {

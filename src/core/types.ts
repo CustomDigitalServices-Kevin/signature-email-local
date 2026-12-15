@@ -31,9 +31,8 @@ export type SocialLinks = Record<SocialNetwork, string>;
 // An email signature has no backend to host images. Three strategies, in the
 // order the UI presents them:
 //   - "url":  a hosted https image URL. The only option Gmail keeps as-is.
-//   - "data": a base64 data URI, inlined. Works in Outlook/Apple Mail; Gmail
-//             strips it UNLESS the signature is pasted via the rich-copy flow,
-//             which makes Gmail re-host the image. The UI must warn about this.
+//   - "data": a base64 data URI, inlined. The UI warns about limited support
+//             in Gmail and Outlook for Windows.
 //   - "none": no image.
 export type ImageKind = "url" | "data" | "none";
 

@@ -5,8 +5,7 @@
 //
 // Selecting a template in the UI applies its preset to the live signature
 // (App.onSelectTemplate); the thumbnails in the gallery render with the same
-// preset. `classic-stacked` intentionally keeps the historical CDS orange so
-// the default first-load look is unchanged.
+// preset. `classic-stacked` keeps the historical CDS orange as its accent.
 // ============================================================================
 
 import type { SignatureStyle } from "../core/types";
@@ -28,7 +27,7 @@ export const TEMPLATE_PRESETS: Readonly<Record<string, SignatureStyle>> = {
     accentColor: "#ff6b00",
     textColor: "#1a1a1a",
     mutedColor: "#666666",
-    linkColor: "#ff6b00",
+    linkColor: "#c05000",
     fontFamily: font("arial"),
     fontSize: 14,
   },
@@ -212,7 +211,7 @@ const DEFAULT_PRESET: SignatureStyle = {
   accentColor: "#ff6b00",
   textColor: "#1a1a1a",
   mutedColor: "#666666",
-  linkColor: "#ff6b00",
+  linkColor: "#c05000",
   fontFamily: DEFAULT_FONT_STACK,
   fontSize: 14,
 };

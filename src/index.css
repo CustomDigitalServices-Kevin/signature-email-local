@@ -166,6 +166,13 @@ input[type="range"] {
   border-radius: var(--radius-sm);
 }
 
+.save-warning {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-canvas);
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

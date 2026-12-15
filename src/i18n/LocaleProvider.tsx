@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { MESSAGES } from "./messages";
 import type { Locale, MessageKey } from "./messages";
@@ -20,6 +20,10 @@ function detectLocale(): Locale {
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocale] = useState<Locale>(detectLocale);
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.title = `${MESSAGES[locale].appTitle} | Gmail, Outlook, Apple Mail`;
+  }, [locale]);
   const value = useMemo<LocaleCtx>(
     () => ({
       locale,

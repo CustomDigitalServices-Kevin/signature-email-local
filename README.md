@@ -8,6 +8,20 @@ server, no tracking. Your data never leaves your device.
 Part of the [Custom Digital Services](https://www.custom-digital-services.com) free
 tools suite. Deployed at `/outils/signature-email/`.
 
+## Enregistrement et images
+
+Le navigateur enregistre la signature localement. Si l’enregistrement échoue,
+un avertissement reste visible jusqu’à la prochaine sauvegarde réussie.
+L’éditeur enregistre la photo importée dans son format d’origine et recadre une
+copie pour l’aperçu et l’export. Les logos gardent leurs proportions.
+Le recadrage d’un GIF, WebP, PNG ou AVIF rectangulaire supprime son animation.
+Outlook 2016 pour Windows ne prend pas en charge les images intégrées en base64.
+
+Pour les photos hébergées, l’éditeur ajoute les commentaires VML destinés à
+Outlook classique après filtrage du HTML par DOMPurify. Il utilise les attributs
+de l’image filtrée. Les messageries qui ignorent le recadrage CSS peuvent
+afficher la photo hébergée dans ses proportions d’origine.
+
 ## Features
 
 - **20 templates** across 6 categories (classic, modern, minimal, creative,
@@ -15,8 +29,12 @@ tools suite. Deployed at `/outils/signature-email/`.
   legal disclaimer.
 - **Full editor**: identity, contact, address, six social networks, tagline,
   GDPR disclaimer, call-to-action.
-- **Logo & photo**: hosted https URL (Gmail-safe), local file inlined as a base64
-  data URI (Outlook/Apple Mail), or none — with clear guidance on each.
+- **Logo & photo** can use a hosted HTTPS URL or an embedded file. Outlook 2016
+  for Windows does not support embedded base64 images. Gmail may remove them.
+  The editor saves the original photo and center-crops a copy for preview and
+  export. Cropping a rectangular GIF, WebP, PNG or AVIF removes its animation.
+  Logos keep their aspect ratio. Clients that ignore CSS cropping may show
+  hosted photos in their original proportions.
 - **Style controls**: accent / text / muted / link colors, web-safe font, size.
 - **Live preview** rendered in a sandboxed iframe, with a light/dark background
   toggle to check dark-mode rendering.
@@ -26,15 +44,17 @@ tools suite. Deployed at `/outils/signature-email/`.
   truncation limit.
 - **Install guides** for Gmail, classic Outlook, new Outlook / Web, Apple Mail
   (its two workarounds), and Thunderbird.
-- **Bilingual** FR / EN, **offline PWA**, data persisted locally.
+- **Bilingual** FR / EN, **offline PWA**. The browser saves edits locally.
+  If saving fails, a warning stays visible until the next successful save.
 
-## Why it works everywhere
+## Email client compatibility
 
 Email signatures are built the way email clients actually render: `<table>` layout,
-100% inline CSS, web-safe fonts, explicit image dimensions, and the
-`mso-table-lspace/rspace` hacks for Outlook's Word engine. Generated HTML is
-sanitized with DOMPurify (email-safe tag/attribute whitelist) before it ever
-reaches the preview or the clipboard.
+100% inline CSS, web-safe fonts, explicit photo dimensions and logo widths, and the
+`mso-table-lspace/rspace` hacks for Outlook's Word engine. DOMPurify filters
+template HTML using an allowlist of tags and attributes. For hosted photos,
+the editor adds VML conditional comments for classic Outlook after this filtering,
+using the sanitized image attributes. Preview, copy and download share this HTML.
 
 ## Stack
 
