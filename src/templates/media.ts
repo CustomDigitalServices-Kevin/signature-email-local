@@ -19,6 +19,12 @@ export function hasImage(image: ImageSource): boolean {
   return image.kind !== "none" && image.value.trim() !== "";
 }
 
+function imageSrc(image: ImageSource): string {
+  const value = image.value.trim();
+  if (image.kind !== "url" || /^(?:data:image\/|cid:)/i.test(value)) return attr(value);
+  return attr(normalizeUrl(value));
+}
+
 /**
  * A block image with explicit width/height and the reset styles email clients
  * need. `height` defaults to `width` (square) when omitted.
@@ -26,21 +32,15 @@ export function hasImage(image: ImageSource): boolean {
 export function img(image: ImageSource, alt: string, extraStyle = "", height?: number): string {
   const h = height ?? image.width;
   const style = `display:block;border:0;outline:none;text-decoration:none;${extraStyle}`;
-  return `<img src="${attr(image.value)}" width="${image.width}" height="${h}" alt="${attr(
+  return `<img src="${imageSrc(image)}" width="${image.width}" height="${h}" alt="${attr(
     alt,
   )}" style="${style}" />`;
 }
 
-/**
- * A logo image. Unlike a photo it is not square: we emit explicit width/height
- * attributes (required by Outlook) but also `height:auto` so every CSS-aware
- * client keeps the real aspect ratio. The height attribute assumes a ~3:1
- * wordmark so Outlook desktop (which ignores `height:auto`) stays close.
- */
+/** Let the logo's intrinsic aspect ratio determine its height. */
 export function logoImg(logo: ImageSource, alt: string, extra = ""): string {
   const w = logo.width;
-  const h = Math.max(1, Math.round(w * 0.33));
-  return `<img src="${attr(logo.value)}" width="${w}" height="${h}" alt="${attr(
+  return `<img src="${imageSrc(logo)}" width="${w}" alt="${attr(
     alt,
   )}" style="display:block;border:0;outline:none;text-decoration:none;height:auto;max-width:${w}px;${extra}" />`;
 }
@@ -60,7 +60,7 @@ export function initials(fullName: string): string {
 
 /**
  * A round photo when one is provided, otherwise a coloured initials disc so
- * photo-centric templates degrade gracefully. `size` is the square edge in px.
+ * photo-centric templates degrade gracefully. `size` only sizes the initials.
  */
 export function roundPhoto(
   photo: ImageSource,
@@ -69,7 +69,21 @@ export function roundPhoto(
   style: SignatureStyle,
 ): string {
   if (hasImage(photo)) {
-    return img(photo, fullName, `border-radius:50%;`, size);
+    if (photo.kind === "url" && !/^(?:data:image\/|cid:)/i.test(photo.value.trim())) {
+      // Clients that drop aspect-ratio and object-fit keep the original proportions.
+      const sizeStyle = `width:${photo.width}px;min-height:${photo.width}px;`;
+      const image = img(
+        photo,
+        fullName,
+        `width:${photo.width}px;height:auto;aspect-ratio:1;object-fit:cover;border-radius:50%;`,
+      );
+      return `<span style="display:block;${sizeStyle}">${image}</span>`;
+    }
+    return img(
+      photo,
+      fullName,
+      `width:${photo.width}px;height:${photo.width}px;object-fit:cover;border-radius:50%;`,
+    );
   }
   const glyphSize = Math.round(size * 0.4);
   const cell =
