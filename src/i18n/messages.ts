@@ -15,6 +15,8 @@ export const MESSAGES = {
     langLabel: "Langue",
     reset: "Réinitialiser",
     resetConfirm: "Réinitialiser toutes les données de la signature ?",
+    saveWarning:
+      "Modifications non enregistrées. La photo ou le logo dépasse peut-être la taille limite, ou le navigateur refuse le stockage local. Réduisez l’image ou autorisez le stockage avant de fermer la page.",
     colEdit: "Édition",
     colPreview: "Aperçu",
 
@@ -80,7 +82,10 @@ export const MESSAGES = {
     imgFileLabel: "Choisir un fichier",
     imgWidthLabel: "Largeur (px)",
     imgGmailWarning:
-      "Le logo intégré (base64) s'affiche dans Outlook et Apple Mail, mais Gmail peut le retirer. Pour Gmail, préférez une URL hébergée, ou utilisez le bouton Copier (Gmail réhéberge alors l'image).",
+      "Outlook 2016 pour Windows ne prend pas en charge les images intégrées en base64. Gmail peut aussi les supprimer. Préférez une image hébergée en HTTPS ou, pour Gmail, utilisez le bouton Copier la signature (Gmail réhéberge alors l’image).",
+    imgAnimationWarning:
+      "Si votre GIF, WebP, PNG ou AVIF est animé, le recadrage supprime l’animation à l’export. Pour la conserver, importez une image carrée.",
+    imgPreparing: "Recadrage de la photo en cours…",
     imgSizeWarning:
       "Ce fichier dépasse 1 Mo : il alourdit la signature et peut être bloqué. Réduisez l'image ou utilisez une URL hébergée.",
     imgReadError: "Lecture du fichier impossible. Réessayez avec une autre image.",
@@ -138,6 +143,8 @@ export const MESSAGES = {
     langLabel: "Language",
     reset: "Reset",
     resetConfirm: "Reset all signature data?",
+    saveWarning:
+      "Changes not saved. The photo or logo may be too large or your browser may block local storage. Reduce the image size or allow storage before closing this page.",
     colEdit: "Edit",
     colPreview: "Preview",
 
@@ -203,7 +210,10 @@ export const MESSAGES = {
     imgFileLabel: "Choose a file",
     imgWidthLabel: "Width (px)",
     imgGmailWarning:
-      "An embedded (base64) image shows in Outlook and Apple Mail, but Gmail may strip it. For Gmail, prefer a hosted URL, or use the Copy button (Gmail then re-hosts the image).",
+      "Outlook 2016 for Windows does not support embedded base64 images. Gmail may also remove them. Use an image hosted over HTTPS or, for Gmail, use the Copy signature button (Gmail then re-hosts the image).",
+    imgAnimationWarning:
+      "If your GIF, WebP, PNG or AVIF is animated, cropping removes its animation on export. Import a square image to keep it animated.",
+    imgPreparing: "Cropping photo…",
     imgSizeWarning:
       "This file is over 1 MB: it bloats the signature and may be blocked. Shrink the image or use a hosted URL.",
     imgReadError: "Could not read the file. Try another image.",
