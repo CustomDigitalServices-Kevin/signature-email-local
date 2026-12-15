@@ -12,6 +12,7 @@ import {
   identityBlock,
   link,
   logoImg,
+  normalizeUrl,
   renderContactTable,
   renderSocialBadges,
   roundPhoto,
@@ -117,7 +118,7 @@ function renderTechDev(data: SignatureData): string {
         `font-family:${MONO_STACK};font-size:${style.fontSize}px;color:${style.accentColor};`,
       ) +
       link(
-        data.social.github,
+        normalizeUrl(data.social.github),
         displayUrl(data.social.github),
         `font-family:${MONO_STACK};font-size:${style.fontSize}px;color:${style.linkColor};text-decoration:none;font-weight:bold;`,
       );
